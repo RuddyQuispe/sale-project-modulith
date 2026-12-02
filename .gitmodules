@@ -1,6 +1,8 @@
 [submodule "sale-project-api"]
 	path = sale-project-api
 	url = https://github.com/RuddyQuispe/sale-project-api.git
+	branch = master
 [submodule "sale-project-web"]
 	path = sale-project-web
 	url = https://github.com/RuddyQuispe/sale-project-web.git
+	branch = main
