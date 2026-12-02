@@ -18,6 +18,11 @@ scripts/build-images.sh
 docker compose up -d
 ```
 
+`scripts/build-images.sh` builds the images from the main branch of each repository on GitHub (`master` for the
+API, `main` for the web client), not from the local folders, so it always takes the latest merged code. The
+repositories are private: log in once with `gh auth login` (or set `GIT_AUTH_TOKEN`). Each image is tagged with
+the commit it was built from, plus `latest`. To build only one: `scripts/build-images.sh sale-project-api`.
+
 | URL | What |
 |-----|------|
 | http://localhost:8088 | Web client (the API answers under `/api` on the same origin) |
@@ -34,7 +39,8 @@ The API repository has its own `compose.yaml` with PostgreSQL, Mailpit and Jaege
 
 ## Update a submodule
 
-The submodules point to a fixed commit. To take a newer one:
+The submodules are only a way to clone everything together for development; the images do not use them. They
+point to a fixed commit. To take a newer one:
 
 ```bash
 git -C sale-project-api pull
