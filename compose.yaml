@@ -1,0 +1,67 @@
+# Whole system from the images built by scripts/build-images.sh. Web client at http://localhost:8088
+# Stop the development services of sale-project-api first: Mailpit and Jaeger use the same host ports.
+name: sale-project
+
+services:
+  web:
+    image: sale-project-web:${WEB_TAG:-latest}
+    ports:
+      - "8088:80"
+    environment:
+      API_URL: http://api:8080
+    depends_on:
+      - api
+
+  api:
+    image: sale-project-api:${API_TAG:-latest}
+    # Not published on the host: it is reached through the web container, which serves /api on the same origin
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sale_project
+      SPRING_DATASOURCE_USERNAME: sale_project
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      APP_SECURITY_JWT_SECRET: ${APP_SECURITY_JWT_SECRET:?set APP_SECURITY_JWT_SECRET in .env}
+      APP_AUTH_MFA_ENCRYPTION_PASSWORD: ${APP_AUTH_MFA_ENCRYPTION_PASSWORD:?set APP_AUTH_MFA_ENCRYPTION_PASSWORD in .env}
+      APP_AUTH_MFA_ENCRYPTION_SALT: ${APP_AUTH_MFA_ENCRYPTION_SALT:?set APP_AUTH_MFA_ENCRYPTION_SALT in .env}
+      APP_SECURITY_CORS_ALLOWED_ORIGINS: http://localhost:8088
+      APP_AUTH_PASSWORD_RESET_URL: http://localhost:8088/reset-password
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      # Every request, as in development; lower it for real traffic
+      MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      jaeger:
+        condition: service_started
+
+  postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_DB: sale_project
+      POSTGRES_USER: sale_project
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      # PostgreSQL 18+ images store data under /var/lib/postgresql (not /var/lib/postgresql/data)
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sale_project -d sale_project"]
+      interval: 5s
+      retries: 10
+
+  mailpit:
+    # Fake SMTP server: the password reset emails are read at http://localhost:8025
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"
+
+  jaeger:
+    # Traces at http://localhost:16686
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "16686:16686"
+
+volumes:
+  postgres-data:
