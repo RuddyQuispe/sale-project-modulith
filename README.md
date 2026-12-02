@@ -26,10 +26,24 @@ its commit (plus `-dirty` when it has uncommitted changes). To build only one: `
 |-----|------|
 | http://localhost:8088 | Web client (the API answers under `/api` on the same origin) |
 | http://localhost:8025 | Mailpit: password reset emails |
-| http://localhost:16686 | Jaeger: traces of the API |
+| http://localhost:16686 | Jaeger: traces of the web client and the API (see [Tracing](#tracing)) |
 
 The first user is `admin` (`admin@sale-project.local`) and has no password: use "Forgot your password?" on the
 login page, open the email in Mailpit and set up the authenticator app.
+
+## Tracing
+
+Every request is traced from the browser to the SQL queries, through the modules of the API and the events
+between them. The browser starts the trace and sends it in the `traceparent` header. Each span carries the
+`session.id` of the login (kept when the token is refreshed) and the `user.id`. A request is one trace and a session
+is many traces, so searching Jaeger by the `session.id` attribute lists everything a user did in that session.
+
+![Tracing from the browser to the database](docs/tracing-diagram.png)
+
+[Demo video](docs/tracing-demo.mp4): a user logs in, creates a product, adds stock and registers an order; then
+Jaeger lists the traces of that session and opens the order trace, with the `ReduceStock` and `StockReduced` events.
+
+Request and response bodies, SQL parameter values and tokens are never recorded in traces.
 
 ## Development
 
